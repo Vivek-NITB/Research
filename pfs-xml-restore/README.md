@@ -52,7 +52,43 @@ R.value('(PfsID/text())[1]', 'nvarchar(100)')    -- correct
 
 That prevents skip-if-exists matching even after XML parses.
 
-## Auto-fix your .sql file
+## Preferred: stored procedure restore
+
+Deploy once:
+
+```bash
+# in SSMS / sqlcmd against the target database
+# file: pfs-xml-restore/usp_PfsXmlRestore.sql
+```
+
+Then restore one table:
+
+```sql
+DECLARE @Xml nvarchar(max) = CAST(N'<rows>...</rows>' AS nvarchar(max));
+-- If XML is huge, build with: SET @Xml = CAST(N'chunk1' AS nvarchar(max)) + N'chunk2' + ...
+
+EXEC dbo.usp_PfsXmlRestore_OneTable
+    @TableName = N'Tbl_PfsPreVendor',
+    @XmlText   = @Xml;
+```
+
+Or restore all PFS tables (FK-safe order, one transaction):
+
+```sql
+EXEC dbo.usp_PfsXmlRestore
+    @Tbl_PfsPre                  = @Pre,
+    @Tbl_PfsPreEmpAdvReq         = @EmpAdv,
+    @Tbl_PfsPreVendor            = @Vendor,
+    @Tbl_PfsPreDetail            = @Detail,
+    @Tbl_PfsPreApproval          = @Approval,
+    @Tbl_PfsPreEmpAdvReqApproval = @EmpAdvApp,
+    @Tbl_PfsPreVendorApproval    = @VendorApp,
+    @Tbl_PfsPreDetailApproval    = @DetailApp;
+```
+
+See `examples/call_usp_PfsXmlRestore.sql`.
+
+## Auto-fix a generated .sql file
 
 ```bash
 python3 pfs-xml-restore/fix_sql_xml_concat.py your_restore.sql -o your_restore_fixed.sql

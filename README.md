@@ -8,7 +8,13 @@ If a generated PFS XML restore script fails with:
 
 see **[pfs-xml-restore/README.md](pfs-xml-restore/README.md)**.
 
-Quick fix:
+Preferred: deploy `pfs-xml-restore/usp_PfsXmlRestore.sql`, then pass XML as `nvarchar(max)`:
+
+```sql
+EXEC dbo.usp_PfsXmlRestore_OneTable @TableName = N'Tbl_PfsPreVendor', @XmlText = @Xml;
+```
+
+Or auto-fix a generated script:
 
 ```bash
 python3 pfs-xml-restore/fix_sql_xml_concat.py your_restore.sql -o your_restore_fixed.sql
